@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -147,6 +148,7 @@ class NedClient:
         series: Sequence[NedSeriesSpec] = NED_SERIES,
         classifications: Sequence[int] = NED_CLASSIFICATIONS,
         chunk_days: int = 14,
+        request_delay: float = 0.2,
         client: httpx.Client | None = None,
     ) -> list[dict[str, Any]]:
         """Fetch all locked NED series (10Min renewables + 15Min fossil gas) in UTC chunks."""
@@ -163,6 +165,7 @@ class NedClient:
 
         try:
             cursor = start_utc
+            first_req = True
             while cursor < end_utc:
                 chunk_end = min(cursor + timedelta(days=chunk_days), end_utc)
                 after_str = cursor.astimezone(UTC).strftime("%Y-%m-%d")
@@ -175,6 +178,9 @@ class NedClient:
 
                 for spec in series:
                     for cls_id in classifications:
+                        if not first_req and request_delay > 0:
+                            time.sleep(request_delay)
+                        first_req = False
                         params: dict[str, str | int] = {
                             "point": NED_POINT_NL,
                             "type": spec.type_id,

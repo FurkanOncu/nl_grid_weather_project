@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: int_time_spine_15m
+    description: "Gap-free 15-minute UTC calendar spine across the TenneT observation range."
+    columns:
+      - name: start_utc
+        tests: [unique, not_null]
+
+  - name: int_ned_15m
+    description: "15-minute UTC aligned NED generation (energy-conserving MWh sums, time-weighted MW)."
+    columns:
+      - name: start_utc
+        tests: [unique, not_null]
+
+  - name: int_knmi_10m_imputed
+    description: "Complete 10-minute station spine with <=30m linear interpolation and >30m NULL preservation."
+    columns:
+      - name: station_id
+        tests: [not_null]
+      - name: validfrom_utc
+        tests: [not_null]
+
+  - name: int_knmi_15m
+    description: "15-minute UTC aligned national & coastal weather aggregates with 15m ramp deltas."
+    columns:
+      - name: start_utc
+        tests: [unique, not_null]

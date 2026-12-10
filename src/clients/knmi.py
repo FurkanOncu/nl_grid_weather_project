@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -150,7 +151,8 @@ class KnmiClient:
         *,
         stations: Sequence[KnmiStationSpec | str] = KNMI_STATIONS,
         parameters: Sequence[str] = KNMI_PARAMETERS,
-        chunk_days: int = 7,
+        chunk_days: int = 14,
+        request_delay: float = 0.15,
         client: httpx.Client | None = None,
     ) -> list[dict[str, Any]]:
         """Fetch raw 10-minute observations across stations in chunked UTC windows."""
@@ -172,11 +174,15 @@ class KnmiClient:
 
         try:
             cursor = start_utc
+            first_req = True
             while cursor < end_utc:
                 chunk_end = min(cursor + timedelta(days=chunk_days), end_utc)
                 dt_interval = compute_knmi_datetime_interval(cursor, chunk_end)
 
                 for stn_id in station_ids:
+                    if not first_req and request_delay > 0:
+                        time.sleep(request_delay)
+                    first_req = False
                     url = f"{KNMI_EDR_COLLECTION_URL}/{stn_id}"
                     resp = get_with_retry(
                         http_client,

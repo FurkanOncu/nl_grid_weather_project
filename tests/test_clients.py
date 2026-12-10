@@ -169,6 +169,7 @@ def test_ned_follows_hydra_pagination_and_uses_15m_for_fossil_gas() -> None:
     rows = ned.fetch_utilizations(
         datetime(2026, 12, 1, tzinfo=UTC),
         datetime(2026, 12, 2, tzinfo=UTC),
+        request_delay=0.0,
         client=client,
     )
     # 4 series x 2 classifications x 2 pages = 16 rows

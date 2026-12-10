@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -130,7 +131,8 @@ class TennetClient:
         start_utc: datetime,
         end_utc: datetime,
         *,
-        chunk_days: int = 7,
+        chunk_days: int = 30,
+        request_delay: float = 1.5,
         client: httpx.Client | None = None,
     ) -> list[dict[str, Any]]:
         """Fetch raw settlement price points covering [start_utc, end_utc) in chunked requests."""
@@ -143,7 +145,11 @@ class TennetClient:
 
         try:
             cursor = start_utc
+            first_chunk = True
             while cursor < end_utc:
+                if not first_chunk and request_delay > 0:
+                    time.sleep(request_delay)
+                first_chunk = False
                 chunk_end = min(cursor + timedelta(days=chunk_days), end_utc)
                 date_from, date_to = compute_tennet_local_window(cursor, chunk_end)
                 resp = get_with_retry(

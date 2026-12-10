@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    description: "Raw append-only API payloads landed by Python ingestion (src/load_bronze.py)."
+    loaded_at_field: ingested_at
+    freshness:
+      warn_after: { count: 36, period: hour }
+      error_after: { count: 72, period: hour }
+    tables:
+      - name: raw_tennet_prices
+        description: "Raw 15-minute TenneT settlement prices in Europe/Amsterdam local time."
+      - name: raw_ned_utilization
+        description: "Raw NED.nl national generation & forecasts (10Min renewables, 15Min fossil gas)."
+      - name: raw_knmi_weather
+        description: "Raw KNMI EDR 10-minute meteorological observations (end-of-interval -PT10M)."

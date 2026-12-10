@@ -2,6 +2,7 @@
 
 import httpx
 from tenacity import (
+    RetryCallState,
     retry,
     retry_if_exception,
     stop_after_attempt,
@@ -9,6 +10,7 @@ from tenacity import (
 )
 
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+_EXP_WAIT = wait_exponential_jitter(initial=2.0, max=60.0, jitter=1.0)
 
 
 def is_retryable_http_error(exc: BaseException) -> bool:
@@ -20,10 +22,26 @@ def is_retryable_http_error(exc: BaseException) -> bool:
     return False
 
 
+def _wait_respecting_retry_after(retry_state: RetryCallState) -> float:
+    """Honour HTTP Retry-After header when present on 429/503, else exponential backoff."""
+    fallback = _EXP_WAIT(retry_state)
+    outcome = retry_state.outcome
+    if outcome and outcome.failed:
+        exc = outcome.exception()
+        if isinstance(exc, httpx.HTTPStatusError):
+            raw_after = exc.response.headers.get("Retry-After")
+            if raw_after is not None:
+                try:
+                    return max(float(raw_after) + 0.5, fallback)
+                except ValueError:
+                    pass
+    return fallback
+
+
 @retry(
     retry=retry_if_exception(is_retryable_http_error),
-    wait=wait_exponential_jitter(initial=1.0, max=30.0, jitter=1.0),
-    stop=stop_after_attempt(5),
+    wait=_wait_respecting_retry_after,
+    stop=stop_after_attempt(7),
     reraise=True,
 )
 def get_with_retry(

@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: fct_grid_imbalance_15m
+    description: "Gold fact table: 1 row per 15-minute UTC ISP joining TenneT prices, NED generation/errors, and KNMI weather."
+    columns:
+      - name: start_utc
+        tests: [unique, not_null]
+      - name: local_date_key
+        tests:
+          - not_null
+      - name: regulation_state
+        tests:
+          - accepted_values:
+              arguments:
+                values: [-1, 0, 1, 2]
+                quote: false
+
+  - name: dim_calendar
+    description: "Gold calendar dimension at 15-minute grain with UTC, Europe/Amsterdam local time, season, and DST flags."
+    columns:
+      - name: start_utc
+        tests: [unique, not_null]
+
+  - name: dim_weather_station
+    description: "Gold weather station dimension with coordinates, coastal/inland flag, and sensor availability."
+    columns:
+      - name: station_id
+        tests: [unique, not_null]
+
+  - name: dim_energy_type
+    description: "Gold energy type dimension mapping NED fuel IDs and source granularities."
+    columns:
+      - name: type_id
+        tests: [unique, not_null]
+      - name: fuel_type
+        tests: [unique, not_null]

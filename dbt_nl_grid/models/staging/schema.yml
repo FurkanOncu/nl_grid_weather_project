@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_tennet_prices
+    description: "Cleaned 15-minute TenneT settlement prices normalized to UTC with deterministic ISP offsets."
+    columns:
+      - name: start_utc
+        tests: [unique, not_null]
+      - name: shortage_price_eur_mwh
+        tests: [not_null]
+      - name: surplus_price_eur_mwh
+        tests: [not_null]
+      - name: regulation_state
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [-1, 0, 1, 2]
+                quote: false
+
+  - name: stg_ned_utilization
+    description: "Cleaned NED.nl generation & forecasts converted to MW/MWh and deduplicated by latest revision."
+    columns:
+      - name: validfrom_utc
+        tests: [not_null]
+      - name: fuel_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["solar", "wind_onshore", "wind_offshore", "fossil_gas"]
+      - name: classification
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["actual", "forecast"]
+
+  - name: stg_knmi_weather
+    description: "Cleaned KNMI 10-minute observations shifted from end-of-interval (-PT10M) to [validfrom_utc, validto_utc)."
+    columns:
+      - name: station_id
+        tests: [not_null]
+      - name: validfrom_utc
+        tests: [not_null]
