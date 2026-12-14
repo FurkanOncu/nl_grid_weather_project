@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: nl-grid-imbalance-forecaster
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: TENNET_API_KEY
+        sync: false
+      - key: NED_API_KEY
+        sync: false
+      - key: KNMI_API_KEY
+        sync: false

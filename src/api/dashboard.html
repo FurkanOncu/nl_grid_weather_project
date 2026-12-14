@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NL Grid Negative-Price &amp; BESS Forecaster</title>
+  <style>
+    :root {
+      --bg: #eef4fc; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+      --blue: #1d4ed8; --cyan: #0ea5e9; --green: #059669; --amber: #d97706;
+      --red: #dc2626; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #dbeafe 0%, var(--bg) 35%, #f8fafc 100%);
+      color: var(--ink); min-height: 100vh; padding: 28px 18px 48px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(125deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+      color: #fff; border-radius: 18px; padding: 26px 30px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 1.55rem; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 0.94rem; }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    button {
+      background: #38bdf8; color: #0f172a; border: none; border-radius: 10px;
+      padding: 11px 18px; font-weight: 700; font-size: 0.94rem; cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    button:hover { transform: translateY(-1px); opacity: 0.95; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.14); color: #fff; text-decoration: none;
+      padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 0.88rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px 22px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .eyebrow { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .prob-row { display: flex; align-items: baseline; justify-content: space-between; margin: 10px 0 8px; }
+    .big-num { font-size: 2.3rem; font-weight: 800; color: var(--blue); }
+    .pill {
+      display: inline-block; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.82rem;
+    }
+    .pill-charge { background: #d1fae5; color: #065f46; }
+    .pill-hold { background: #e2e8f0; color: #334155; }
+    .bar-bg { width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0 12px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #0ea5e9, #1d4ed8); width: 0%; transition: width 0.4s ease; }
+    .meta { font-size: 0.86rem; color: var(--muted); line-height: 1.5; }
+    .mini-val { font-size: 1.35rem; font-weight: 700; margin-top: 6px; color: var(--ink); }
+    .status { margin-top: 14px; font-size: 0.88rem; color: var(--muted); }
+    .err { color: var(--red); font-weight: 600; }
+    .bench {
+      margin-top: 22px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 14px;
+      padding: 16px 20px; font-size: 0.88rem; color: var(--muted); line-height: 1.55;
+    }
+    .bench strong { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>NL Grid Negative-Price &amp; BESS Forecaster</h1>
+        <p>Live Dutch Imbalance Forecast (TenneT + KNMI EDR + NED.nl &rarr; Calibrated XGBoost)</p>
+      </div>
+      <div class="actions">
+        <button id="btnLive" onclick="fetchLive(false)">Run Live Forecast</button>
+        <a class="btn-ghost" href="/docs" target="_blank">Swagger API Docs</a>
+      </div>
+    </div>
+
+    <div id="status" class="status">Click <strong>Run Live Forecast</strong> to fetch the latest TenneT, KNMI &amp; NED.nl readings (cached for 15 min to protect TenneT's 25/day quota).</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="eyebrow">1-Hour Horizon &middot; XGBoost Exp B (100% live-clean)</div>
+        <div class="prob-row">
+          <div id="p1" class="big-num">--%</div>
+          <span id="act1" class="pill pill-hold">WAITING</span>
+        </div>
+        <div class="bar-bg"><div id="bar1" class="bar-fill"></div></div>
+        <div id="meta1" class="meta">Target delivery slot: --<br/>BESS threshold (&tau;): 62%</div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">3-Hour Horizon &middot; XGBoost Exp C (+ live NED forecasts)</div>
+        <div class="prob-row">
+          <div id="p3" class="big-num">--%</div>
+          <span id="act3" class="pill pill-hold">WAITING</span>
+        </div>
+        <div class="bar-bg"><div id="bar3" class="bar-fill"></div></div>
+        <div id="meta3" class="meta">Target delivery slot: --<br/>BESS threshold (&tau;): 65%</div>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="card"><div class="eyebrow">Latest TenneT Surplus</div><div id="ctxPrice" class="mini-val">-- &euro;/MWh</div></div>
+      <div class="card"><div class="eyebrow">KNMI Coastal Wind</div><div id="ctxWind" class="mini-val">-- m/s</div></div>
+      <div class="card"><div class="eyebrow">KNMI Solar Irradiance</div><div id="ctxSolar" class="mini-val">-- W/m&sup2;</div></div>
+      <div class="card"><div class="eyebrow">3h Renewable Share Fcst</div><div id="ctxRen" class="mini-val">--%</div></div>
+    </div>
+
+    <div class="bench">
+      <strong>Verified 140-Day Out-of-Time Locked Test Benchmark (Jul 25 &ndash; Dec 11, 2026):</strong><br/>
+      &bull; <strong>1h XGBoost Exp B:</strong> PR-AUC <strong>0.7556</strong> (vs. Persistence 0.4651) &middot; Onset PR-AUC <strong>0.4051</strong> (11&times; Persistence) &middot; Brier Skill Score <strong>+0.5673</strong> &middot; 1 MW BESS PnL <strong>+&euro;5,812</strong> (Dec FPR <strong>0.00%</strong>).<br/>
+      &bull; <strong>3h XGBoost Exp C:</strong> PR-AUC <strong>0.6760</strong> (vs. Persistence 0.2160) &middot; Avg Margin <strong>+&euro;54.71/MWh</strong> &middot; 1 MW BESS PnL <strong>+&euro;4,623</strong> (still +&euro;2,933 at &euro;20/MWh fee).
+    </div>
+  </div>
+
+  <script>
+    function setCard(prefix, h) {
+      document.getElementById('p' + prefix).textContent = h.prob_pct.toFixed(1) + '%';
+      document.getElementById('bar' + prefix).style.width = Math.min(100, Math.max(2, h.prob_pct)) + '%';
+      const pill = document.getElementById('act' + prefix);
+      pill.textContent = h.bess_action + ' (' + h.risk_level + ')';
+      pill.className = 'pill ' + (h.bess_action === 'CHARGE' ? 'pill-charge' : 'pill-hold');
+      document.getElementById('meta' + prefix).innerHTML =
+        'Target ISP: <strong>' + h.target_local_amsterdam + '</strong><br/>' +
+        'BESS threshold (&tau;): <strong>' + (h.bess_threshold * 100).toFixed(0) + '%</strong>';
+    }
+
+    async function fetchLive(force) {
+      const btn = document.getElementById('btnLive');
+      const st = document.getElementById('status');
+      btn.disabled = true;
+      st.className = 'status';
+      st.textContent = 'Fetching live 8-day window from TenneT, KNMI EDR & NED.nl (~5-10s on cache miss)...';
+      try {
+        const res = await fetch('/predict/live?refresh=' + (force ? 'true' : 'false'));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'API request failed');
+        setCard('1', data.horizon_1h);
+        setCard('3', data.horizon_3h);
+        const c = data.live_context;
+        document.getElementById('ctxPrice').textContent = (c.latest_surplus_eur_mwh ?? '--') + ' €/MWh';
+        document.getElementById('ctxWind').textContent = (c.coastal_wind_ms ?? '--') + ' m/s';
+        document.getElementById('ctxSolar').textContent = (c.solar_irradiance_wm2 ?? '--') + ' W/m²';
+        document.getElementById('ctxRen').textContent = (c.target_3h_ren_share_pct ?? '--') + '%';
+        st.innerHTML = 'Updated from latest settled TenneT ISP <strong>' + data.latest_settled_isp_utc +
+          '</strong> &middot; Cache hit: <strong>' + data.cached + '</strong>';
+      } catch (e) {
+        st.className = 'status err';
+        st.textContent = 'Error: ' + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

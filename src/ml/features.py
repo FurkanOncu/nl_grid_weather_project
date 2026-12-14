@@ -56,6 +56,7 @@ def build_feature_table(
     experiment: ExperimentName = "C",
     forecast_noise_rel: float = 0.0,
     noise_seed: int = 42,
+    allow_future_na: bool = False,
 ) -> FeatureDataset:
     """Construct an aligned (X, y, meta) dataset for predicting ISP `t + horizon_steps` from `t`.
 
@@ -243,10 +244,14 @@ def build_feature_table(
         index=ordered.index,
     )
 
-    # Drop leading rows without 7d history and trailing rows without future target
-    valid_mask = y_target.notna() & X_df["surplus_price_same_hour_7d"].notna()
+    # Drop leading rows without 7d history and (during training) trailing rows without future target
+    if allow_future_na:
+        valid_mask = target_start_utc.notna() & X_df["surplus_price_same_hour_7d"].notna()
+        y_clean = y_target.loc[valid_mask].fillna(-1).astype(np.int8).reset_index(drop=True)
+    else:
+        valid_mask = y_target.notna() & X_df["surplus_price_same_hour_7d"].notna()
+        y_clean = y_target.loc[valid_mask].astype(np.int8).reset_index(drop=True)
     X_clean = X_df.loc[valid_mask].reset_index(drop=True)
-    y_clean = y_target.loc[valid_mask].astype(np.int8).reset_index(drop=True)
     meta_clean = meta_df.loc[valid_mask].reset_index(drop=True)
 
     return FeatureDataset(

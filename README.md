@@ -4,6 +4,7 @@
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![DuckDB + dbt](https://img.shields.io/badge/Warehouse-DuckDB%20%2B%20dbt-FF694B)
 ![XGBoost + PyTorch TFT](https://img.shields.io/badge/ML%2FDL-XGBoost%20%2B%20PyTorch%20TFT-EE4C2C)
+![FastAPI + Docker](https://img.shields.io/badge/Serving-FastAPI%20%2B%20Docker-009688?logo=fastapi&logoColor=white)
 
 An end-to-end **Data Engineering, Analytics, and Machine Learning** project built on **2 full years (`2025-01-01` -> `2026-12-11`, `68,160` 15-minute intervals)** of live Dutch power grid and meteorological data.
 
@@ -27,15 +28,15 @@ flowchart LR
         G["Gold Star Schema (47/47 dbt PASS)<br/>fct_grid_imbalance_15m (68,160 ISPs)<br/>dim_calendar · dim_weather_station · dim_energy_type"]
     end
 
-    subgraph Consumers["Analytics & ML"]
+    subgraph Consumers["Analytics, ML & Serving"]
         BI["Power BI Dashboard<br/>(Gold Parquet + Custom Coupler Theme)"]
         ML["Leak-Free ML Pipeline (src/ml/)<br/>70/10/20 OOT + 48h Purge Gaps<br/>LogReg · XGBoost · PyTorch TFT"]
-        BESS["SHAP Explainability &<br/>1 MW BESS Economic Backtest"]
+        API["Live FastAPI + Docker Service<br/>(src/api/ · Render Free Blueprint)<br/>15-min TTL Cache · BESS Signals"]
     end
 
     T & N & K --> B --> S --> G
     G --> BI
-    G --> ML --> BESS
+    G --> ML --> API
 ```
 
 ---
@@ -95,13 +96,17 @@ nl_grid_weather_project/
 │   ├── export_gold.py             # Exports Gold star schema tables to Parquet for Power BI
 │   ├── run_daily.py               # Daily incremental runner (Bronze -> dbt build -> Parquet)
 │   ├── seed_ci_duckdb.py          # Offline synthetic/sample DuckDB seeder for CI
-│   └── ml/
-│       ├── splits.py              # Chronological 70/10/20 OOT split + 48h purge + Expanding CV
-│       ├── features.py            # Leak-free Exp A / B / C feature builder
-│       ├── metrics.py             # PR-AUC, Onset PR-AUC, BSS, Day-Block Bootstrap & BESS backtest
-│       ├── models_tabular.py      # Naive baselines, Logistic Regression & XGBoost pipelines
-│       ├── models_tft.py          # Custom PyTorch Temporal Fusion Transformer (VSN + LSTM + Attn)
-│       └── calibration.py         # Uncalibrated / Platt / Isotonic selection & BESS thresholding
+│   ├── ml/
+│   │   ├── splits.py              # Chronological 70/10/20 OOT split + 48h purge + Expanding CV
+│   │   ├── features.py            # Leak-free Exp A / B / C feature builder (shared by training & live API)
+│   │   ├── metrics.py             # PR-AUC, Onset PR-AUC, BSS, Day-Block Bootstrap & BESS backtest
+│   │   ├── models_tabular.py      # Naive baselines, Logistic Regression & XGBoost pipelines
+│   │   ├── models_tft.py          # Custom PyTorch Temporal Fusion Transformer (VSN + LSTM + Attn)
+│   │   └── calibration.py         # Uncalibrated / Platt / Isotonic selection & BESS thresholding
+│   └── api/
+│       ├── live_inference.py      # In-memory 15-min alignment, 15-min TTL cache & XGBoost inference
+│       ├── app.py                 # FastAPI service (/, /health, /predict/live, /predict/manual)
+│       └── dashboard.html         # Live web UI displaying 1h/3h probabilities & BESS CHARGE/HOLD
 ├── dbt_nl_grid/                   # dbt Silver & Gold SQL models + 36 automated data tests
 ├── notebooks/
 │   ├── 01_eda.ipynb               # Initial raw API exploration & price heavy-tail audit
@@ -112,7 +117,9 @@ nl_grid_weather_project/
 │   └── 06_test_shap_and_backtest.ipynb # Locked Test, Bootstrap CIs, winter audit, SHAP & BESS PnL
 ├── dashboards/                    # Power BI custom Coupler-style theme JSON & 1920x1080 canvas builder
 ├── models/                        # Frozen winning XGBoost artifacts + JSON evaluation summaries
-└── tests/                         # 25 offline unit, client, pipeline & strict ML causality tests
+├── Dockerfile                     # Lightweight CPU-only python:3.13-slim image for Render Free (512 MB)
+├── render.yaml                    # Infrastructure-as-Code Render Blueprint (auto-deploy from GitHub)
+└── tests/                         # 27 offline unit, client, pipeline, API & strict ML causality tests
 ```
 
 ---
@@ -120,13 +127,13 @@ nl_grid_weather_project/
 ## Quickstart
 
 ```bash
-# 1. Install package + dev & ML dependencies
-pip install -e ".[dev,ml]"
+# 1. Install package + dev, ML & API dependencies
+pip install -e ".[dev,ml,api]"
 
 # 2. Configure API keys (copy .env.example -> .env; never committed)
 cp .env.example .env
 
-# 3. Run offline lint & unit tests (including strict anti-leakage causality proofs)
+# 3. Run offline lint & unit tests (including strict anti-leakage causality & API tests)
 ruff check src tests
 pytest -v
 
@@ -141,7 +148,32 @@ python -m src.export_gold
 
 ---
 
+## Live Production API & Deployment (`FastAPI + Docker + Render`)
+
+The winning production models (`models/xgb_1h_expB.joblib` and `models/xgb_3h_expC.joblib`) are packaged into a lightweight, CPU-only **FastAPI** web service designed to run comfortably inside **Render Free Tier (`512 MB RAM`)**. It shares the exact `src/ml/features.py` feature builder used in training (zero Train-Serving Skew) and enforces a **15-minute in-memory TTL cache** on `/predict/live` so repeated dashboard clicks respect TenneT's `25 calls/day` quota.
+
+| Endpoint | Method | Description |
+| :--- | :---: | :--- |
+| `/` | `GET` | Interactive live dashboard displaying 1h & 3h probabilities, BESS `CHARGE / HOLD` signals, and live Dutch grid telemetry |
+| `/docs` | `GET` | Auto-generated OpenAPI / Swagger interactive API documentation |
+| `/health` | `GET` | Health probe reporting loaded artifacts, feature counts, BESS thresholds, and cache TTL |
+| `/predict/live` | `GET` | Fetches the live 8-day TenneT + NED.nl + KNMI window (1 TenneT call), aligns to 15-min Gold schema, and returns 1h & 3h forecasts |
+| `/predict/manual` | `POST` | Offline what-if inference endpoint accepting custom feature values without calling external APIs |
+
+```bash
+# Run locally with Uvicorn (visit http://localhost:8000 and http://localhost:8000/docs)
+uvicorn src.api.app:app --reload --port 8000
+
+# Build & run via Docker
+docker build -t nl-grid-forecaster .
+docker run --rm -p 8000:8000 --env-file .env nl-grid-forecaster
+```
+
+**Cloud Deployment (Render):** Connect this GitHub repository in Render (`New -> Blueprint` using `render.yaml`, or `New -> Web Service` with Docker runtime), add `TENNET_API_KEY`, `NED_API_KEY`, and `KNMI_API_KEY` as environment variables, and deploy.
+
+---
+
 ## Roadmap
 - [x] **Steps 1–3:** Resilient TenneT, NED.nl & KNMI Bronze ingestion + dbt Silver/Gold warehouse (`47/47 PASS`) + Power BI dashboard
 - [x] **Steps 4–6:** 2-year dataset backfill (`68,160` ISPs), strict OOT/CV ML pipeline (`LogReg`, `XGBoost`, `PyTorch TFT`), calibration, SHAP & BESS backtest
-- [ ] **Step 7 (Next):** Live production inference API (**FastAPI + Docker**) hosted on free cloud infrastructure with prospective forward-validation logging
+- [x] **Step 7:** Live production inference API (**FastAPI + Docker + Render Blueprint**) with interactive dashboard & 15-minute quota-safe caching
