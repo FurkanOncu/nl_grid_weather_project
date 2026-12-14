@@ -1,0 +1,50 @@
+{
+  "1h_logreg_expB": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.65
+  },
+  "1h_xgb_expB": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.62
+  },
+  "1h_tft_expB": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.68
+  },
+  "1h_logreg_expC": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.67
+  },
+  "1h_xgb_expC": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.71
+  },
+  "1h_tft_expC": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.65
+  },
+  "3h_logreg_expB": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.57
+  },
+  "3h_xgb_expB": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.64
+  },
+  "3h_tft_expB": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.61
+  },
+  "3h_logreg_expC": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.56
+  },
+  "3h_xgb_expC": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.65
+  },
+  "3h_tft_expC": {
+    "best_calibration": "uncalibrated",
+    "best_bess_threshold": 0.58
+  }
+}

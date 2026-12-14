@@ -13,11 +13,26 @@ RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 _EXP_WAIT = wait_exponential_jitter(initial=2.0, max=60.0, jitter=1.0)
 
 
+MAX_RETRY_AFTER_SECONDS = 120.0
+
+
 def is_retryable_http_error(exc: BaseException) -> bool:
-    """Return True for network/timeout errors and transient 429/5xx HTTP responses."""
+    """Return True for network/timeout errors and transient 429/5xx HTTP responses.
+
+    Fails fast on daily quota exhaustion (429 with Retry-After > 120s) instead of
+    silently sleeping for hours.
+    """
     if isinstance(exc, (httpx.TimeoutException, httpx.TransportError)):
         return True
     if isinstance(exc, httpx.HTTPStatusError):
+        if exc.response.status_code == 429:
+            raw_after = exc.response.headers.get("Retry-After")
+            if raw_after is not None:
+                try:
+                    if float(raw_after) > MAX_RETRY_AFTER_SECONDS:
+                        return False
+                except ValueError:
+                    pass
         return exc.response.status_code in RETRYABLE_STATUS_CODES
     return False
 

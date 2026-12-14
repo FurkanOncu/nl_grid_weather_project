@@ -16,3 +16,12 @@ data/*
 target/
 dbt_packages/
 logs/
+
+# Large binary dashboards & intermediate ML artifacts
+*.pbix
+models/*.parquet
+models/*.pt
+models/*.joblib
+!models/xgb_1h_expB.joblib
+!models/xgb_3h_expC.joblib
+!models/calibrators.joblib

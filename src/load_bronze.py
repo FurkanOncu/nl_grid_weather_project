@@ -126,12 +126,12 @@ _KNMI_COLS = [
     "ingested_at",
 ]
 
-
+#executes the ddl sql
 def ensure_bronze_tables(con: duckdb.DuckDBPyConnection) -> None:
     """Create the bronze schema and raw append-only tables if they do not exist."""
     con.execute(BRONZE_DDL)
 
-
+#temporary views
 def _append_rows(
     con: duckdb.DuckDBPyConnection,
     table_name: str,
@@ -159,10 +159,10 @@ def _append_rows(
 
     return len(df)
 
-
+#registers temporary view ensures the view is cleaned after. prevents data loss.
 def load_tennet_rows(
-    con: duckdb.DuckDBPyConnection,
-    rows: list[dict[str, Any]],
+    con: duckdb.DuckDBPyConnection, # accepts an open DuckDB
+    rows: list[dict[str, Any]], #epects the flat raw 
     ingested_at: datetime | None = None,
 ) -> int:
     ensure_bronze_tables(con)
@@ -225,7 +225,7 @@ def run_bronze_ingestion(
 
     return counts
 
-
+# Standardizes date strings into UTC timestamps to prevent timezone errors across ingestion runs.
 def _parse_utc_date(date_str: str) -> datetime:
     return datetime.strptime(date_str, "%Y-%m-%d").replace(tzinfo=UTC)
 

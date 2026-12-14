@@ -1,0 +1,140 @@
+{
+  "1h_expB": {
+    "past": {
+      "surplus_price_eur_mwh": 0.198,
+      "shortage_price_eur_mwh": 0.0282,
+      "imbalance_spread_eur_mwh": 0.0181,
+      "regulation_state": 0.019,
+      "y_neg_surplus": 0.0754,
+      "coastal_wind_speed_ms": 0.0101,
+      "inland_wind_speed_ms": 0.1749,
+      "wind_grad_coastal_inland": 0.0105,
+      "delta_coastal_wind_ms": 0.0314,
+      "national_solar_irradiance_wm2": 0.0416,
+      "national_air_temp_c": 0.0263,
+      "hour_sin": 0.1375,
+      "hour_cos": 0.0592,
+      "doy_sin": 0.0201,
+      "doy_cos": 0.0475,
+      "is_weekend": 0.0175,
+      "solar_actual_mw_lag24h": 0.0551,
+      "wind_total_actual_mw_lag24h": 0.0296
+    },
+    "future": {
+      "hour_sin": 0.055,
+      "hour_cos": 0.0758,
+      "dow_sin": 0.0356,
+      "dow_cos": 0.1014,
+      "doy_sin": 0.0457,
+      "doy_cos": 0.3595,
+      "is_weekend": 0.21,
+      "is_dst": 0.1169
+    }
+  },
+  "1h_expC": {
+    "past": {
+      "surplus_price_eur_mwh": 0.2318,
+      "shortage_price_eur_mwh": 0.0378,
+      "imbalance_spread_eur_mwh": 0.0147,
+      "regulation_state": 0.0226,
+      "y_neg_surplus": 0.1895,
+      "coastal_wind_speed_ms": 0.0155,
+      "inland_wind_speed_ms": 0.0103,
+      "wind_grad_coastal_inland": 0.0638,
+      "delta_coastal_wind_ms": 0.0251,
+      "national_solar_irradiance_wm2": 0.1104,
+      "national_air_temp_c": 0.0203,
+      "hour_sin": 0.0199,
+      "hour_cos": 0.0226,
+      "doy_sin": 0.1215,
+      "doy_cos": 0.0103,
+      "is_weekend": 0.0349,
+      "solar_actual_mw_lag24h": 0.0193,
+      "wind_total_actual_mw_lag24h": 0.0297
+    },
+    "future": {
+      "hour_sin": 0.0322,
+      "hour_cos": 0.1367,
+      "dow_sin": 0.0332,
+      "dow_cos": 0.0572,
+      "doy_sin": 0.0231,
+      "doy_cos": 0.0407,
+      "is_weekend": 0.1073,
+      "is_dst": 0.0265,
+      "solar_forecast_mw": 0.2558,
+      "wind_onshore_forecast_mw": 0.0103,
+      "wind_offshore_forecast_mw": 0.0265,
+      "fossil_gas_forecast_mw": 0.1744,
+      "total_ren_forecast_mw": 0.0761
+    }
+  },
+  "3h_expB": {
+    "past": {
+      "surplus_price_eur_mwh": 0.0726,
+      "shortage_price_eur_mwh": 0.0564,
+      "imbalance_spread_eur_mwh": 0.0391,
+      "regulation_state": 0.0656,
+      "y_neg_surplus": 0.0508,
+      "coastal_wind_speed_ms": 0.0224,
+      "inland_wind_speed_ms": 0.0889,
+      "wind_grad_coastal_inland": 0.027,
+      "delta_coastal_wind_ms": 0.0475,
+      "national_solar_irradiance_wm2": 0.0137,
+      "national_air_temp_c": 0.1039,
+      "hour_sin": 0.1001,
+      "hour_cos": 0.0288,
+      "doy_sin": 0.0899,
+      "doy_cos": 0.0808,
+      "is_weekend": 0.0275,
+      "solar_actual_mw_lag24h": 0.045,
+      "wind_total_actual_mw_lag24h": 0.0399
+    },
+    "future": {
+      "hour_sin": 0.0852,
+      "hour_cos": 0.1121,
+      "dow_sin": 0.0343,
+      "dow_cos": 0.1021,
+      "doy_sin": 0.0806,
+      "doy_cos": 0.3042,
+      "is_weekend": 0.2121,
+      "is_dst": 0.0695
+    }
+  },
+  "3h_expC": {
+    "past": {
+      "surplus_price_eur_mwh": 0.0081,
+      "shortage_price_eur_mwh": 0.0185,
+      "imbalance_spread_eur_mwh": 0.0121,
+      "regulation_state": 0.0292,
+      "y_neg_surplus": 0.4991,
+      "coastal_wind_speed_ms": 0.0254,
+      "inland_wind_speed_ms": 0.0539,
+      "wind_grad_coastal_inland": 0.0219,
+      "delta_coastal_wind_ms": 0.0143,
+      "national_solar_irradiance_wm2": 0.0707,
+      "national_air_temp_c": 0.0351,
+      "hour_sin": 0.0386,
+      "hour_cos": 0.0513,
+      "doy_sin": 0.0164,
+      "doy_cos": 0.0445,
+      "is_weekend": 0.0128,
+      "solar_actual_mw_lag24h": 0.0219,
+      "wind_total_actual_mw_lag24h": 0.0262
+    },
+    "future": {
+      "hour_sin": 0.0471,
+      "hour_cos": 0.1137,
+      "dow_sin": 0.0341,
+      "dow_cos": 0.0532,
+      "doy_sin": 0.014,
+      "doy_cos": 0.035,
+      "is_weekend": 0.0934,
+      "is_dst": 0.0263,
+      "solar_forecast_mw": 0.2543,
+      "wind_onshore_forecast_mw": 0.0202,
+      "wind_offshore_forecast_mw": 0.0405,
+      "fossil_gas_forecast_mw": 0.1579,
+      "total_ren_forecast_mw": 0.1102
+    }
+  }
+}

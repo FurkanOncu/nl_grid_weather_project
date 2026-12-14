@@ -131,8 +131,8 @@ class TennetClient:
         start_utc: datetime,
         end_utc: datetime,
         *,
-        chunk_days: int = 30,
-        request_delay: float = 1.5,
+        chunk_days: int = 25,
+        request_delay: float = 13.0,
         client: httpx.Client | None = None,
     ) -> list[dict[str, Any]]:
         """Fetch raw settlement price points covering [start_utc, end_utc) in chunked requests."""

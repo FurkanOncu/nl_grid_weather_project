@@ -1,0 +1,46 @@
+{
+  "1h": {
+    "expB": {
+      "name": "d3_lr03_n400",
+      "max_depth": 3,
+      "learning_rate": 0.03,
+      "n_estimators": 400,
+      "min_child_weight": 15.0,
+      "subsample": 0.8,
+      "colsample_bytree": 0.75,
+      "reg_lambda": 3.0
+    },
+    "expC": {
+      "name": "d6_lr02_n700",
+      "max_depth": 6,
+      "learning_rate": 0.02,
+      "n_estimators": 700,
+      "min_child_weight": 20.0,
+      "subsample": 0.75,
+      "colsample_bytree": 0.7,
+      "reg_lambda": 5.0
+    }
+  },
+  "3h": {
+    "expB": {
+      "name": "d6_lr02_n700",
+      "max_depth": 6,
+      "learning_rate": 0.02,
+      "n_estimators": 700,
+      "min_child_weight": 20.0,
+      "subsample": 0.75,
+      "colsample_bytree": 0.7,
+      "reg_lambda": 5.0
+    },
+    "expC": {
+      "name": "d3_lr03_n400",
+      "max_depth": 3,
+      "learning_rate": 0.03,
+      "n_estimators": 400,
+      "min_child_weight": 15.0,
+      "subsample": 0.8,
+      "colsample_bytree": 0.75,
+      "reg_lambda": 3.0
+    }
+  }
+}
